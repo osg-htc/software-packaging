@@ -23,7 +23,7 @@
 # For Release Candidate builds, check with Software team on release string
 # ------------------------------------------------------------------------------
 %global version 3.11.5
-%global release 1
+%global release 2
 
 %global frontend_xml frontend.xml
 %global factory_xml glideinWMS.xml
@@ -278,7 +278,7 @@ Requires: fetch-crl
 #Requires: python3 >= %{python_min_version}
 # This is in py3 std library - Requires: python-argparse
 Requires: javascriptrrd >= 1.1.0
-Requires: cpio >= 2.13
+Requires: cpio
 Requires: initscripts
 Requires: python3-requests
 Requires: python3-jwt
