@@ -1,1 +1,1 @@
-type=git url=https://github.com/fermitools/htgettoken.git tag=v2.6 spec=htgettoken.spec hash=cd17775c56d9afb39a1ebefefe91ceda1d157f13
+type=git url=https://github.com/fermitools/htgettoken.git tag=v2.7 spec=htgettoken.spec hash=0ca20e1af26d6c8d03dbc262f807a2efe9299431
