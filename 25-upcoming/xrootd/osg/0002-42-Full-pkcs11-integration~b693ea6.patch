@@ -1,4 +1,4 @@
-From b8fde84c4177cbb07e7e527fb4805eccb085063e Mon Sep 17 00:00:00 2001
+From b37d05e984eb433a45f2f500449c123e375049fe Mon Sep 17 00:00:00 2001
 From: Howard Zhong <61568048+h2zh@users.noreply.github.com>
 Date: Thu, 29 Jan 2026 11:31:56 -0600
 Subject: [PATCH 2/5] [#42] Full pkcs11 integration
@@ -86,7 +86,7 @@ index d7afc725d..a351bdbe0 100644
          if (!(val = Config.GetWord())) return 0;
         }
 diff --git a/src/XrdTls/XrdTlsContext.cc b/src/XrdTls/XrdTlsContext.cc
-index 261087f58..3384a02f9 100644
+index 4ca6156f9..2f7f406e5 100644
 --- a/src/XrdTls/XrdTlsContext.cc
 +++ b/src/XrdTls/XrdTlsContext.cc
 @@ -17,11 +17,37 @@
@@ -239,7 +239,7 @@ index 261087f58..3384a02f9 100644
  };
    
  /******************************************************************************/
-@@ -467,10 +578,10 @@ bool VerPaths(const char *cert, const char *pkey,
+@@ -499,10 +610,10 @@ bool VerPaths(const char *cert, const char *pkey,
         return false;
        }
  
@@ -253,7 +253,7 @@ index 261087f58..3384a02f9 100644
        {eMsg  = "Unable to use key file ";
         eMsg += pkey; eMsg += "; "; eMsg += emsg;
         return false;
-@@ -750,7 +861,87 @@ XrdTlsContext::XrdTlsContext(const char *cert,  const char *key,
+@@ -795,7 +906,87 @@ XrdTlsContext::XrdTlsContext(const char *cert,  const char *key,
  
  // Load the private key
  //

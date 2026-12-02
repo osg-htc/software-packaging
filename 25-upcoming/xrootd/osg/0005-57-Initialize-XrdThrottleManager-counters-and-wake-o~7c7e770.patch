@@ -1,4 +1,4 @@
-From ebb1bb54e8c261707e8d7ecc2b180c528433826a Mon Sep 17 00:00:00 2001
+From c5e1f3317b1c62a69da6345ce2c80406fe5690c1 Mon Sep 17 00:00:00 2001
 From: Brian Aydemir <baydemir@morgridge.org>
 Date: Fri, 16 Oct 2026 11:49:47 -0500
 Subject: [PATCH 5/5] [#57] Initialize XrdThrottleManager counters and
@@ -15,7 +15,7 @@ Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
  2 files changed, 8 insertions(+), 5 deletions(-)
 
 diff --git a/src/XrdThrottle/XrdThrottleManager.cc b/src/XrdThrottle/XrdThrottleManager.cc
-index f1eee26c8..705e0f408 100644
+index d21b5a5f3..4df6f1570 100644
 --- a/src/XrdThrottle/XrdThrottleManager.cc
 +++ b/src/XrdThrottle/XrdThrottleManager.cc
 @@ -55,6 +55,9 @@ XrdThrottleManager::XrdThrottleManager(XrdSysError *lP, XrdOucTrace *tP) :

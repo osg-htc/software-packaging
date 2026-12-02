@@ -1,4 +1,4 @@
-From c48cc76b0b82d958e0564ce23ee25706d4f6734a Mon Sep 17 00:00:00 2001
+From 05de366773bb8ebcdd2a7ea5df24e9d73866684d Mon Sep 17 00:00:00 2001
 From: Brian Bockelman <bbockelman@morgridge.org>
 Date: Wed, 15 Jan 2025 08:01:58 -0600
 Subject: [PATCH 1/5] [#1] Allow hostname used by XRootD to be overridden by
@@ -160,7 +160,7 @@ index 9f5294195..677b64da3 100644
         envData = (kXR_char *)hnBuff;
        }
 diff --git a/src/XrdCms/XrdCmsCluster.cc b/src/XrdCms/XrdCmsCluster.cc
-index 53608044a..9320d6a8e 100644
+index 085ccf21a..f3d9a3a22 100644
 --- a/src/XrdCms/XrdCmsCluster.cc
 +++ b/src/XrdCms/XrdCmsCluster.cc
 @@ -557,8 +557,7 @@ XrdCmsSelected *XrdCmsCluster::List(SMask_t mask, CmsLSOpts opts, bool &oksel)
@@ -239,7 +239,7 @@ index e33d2e80f..b4b702a5e 100644
  //
     myName = strdup(hname);
 diff --git a/src/XrdCms/XrdCmsProtocol.cc b/src/XrdCms/XrdCmsProtocol.cc
-index 87572248b..211096b6a 100644
+index 1782805f8..85f6cc904 100644
 --- a/src/XrdCms/XrdCmsProtocol.cc
 +++ b/src/XrdCms/XrdCmsProtocol.cc
 @@ -564,30 +564,6 @@ int XrdCmsProtocol::Stats(char *buff, int blen, int do_sync)

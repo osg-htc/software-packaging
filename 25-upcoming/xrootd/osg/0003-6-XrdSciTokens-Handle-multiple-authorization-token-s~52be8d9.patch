@@ -1,4 +1,4 @@
-From 18bb5392186e81e7894fcf35e0a89629afe504da Mon Sep 17 00:00:00 2001
+From d029dde1b2b9f5199d83f902489e3470ee3ea7e9 Mon Sep 17 00:00:00 2001
 From: Brian Bockelman <bbockelman@morgridge.org>
 Date: Tue, 28 Jan 2025 09:57:02 -0600
 Subject: [PATCH 3/5] [#6] [XrdSciTokens] Handle multiple authorization token
@@ -10,25 +10,25 @@ Fixed conflicts in
 
  	src/XrdOuc/XrdOucUtils.cc
 ---
- src/XrdHttpTpc/XrdHttpTpcUtils.cc      |   5 +-
- src/XrdMacaroons/XrdMacaroonsAuthz.cc  |   4 +
- src/XrdOuc/XrdOucEnv.cc                |  60 ++-
- src/XrdOuc/XrdOucUtils.cc              |   2 +-
- src/XrdSciTokens/CMakeLists.txt        |  18 +-
- src/XrdSciTokens/README.md             |  11 +
- src/XrdSciTokens/XrdSciTokensAccess.cc | 628 ++++++++++++++-----------
- src/XrdSciTokens/XrdSciTokensAccess.hh | 214 +++++++++
- tests/XRootD/scitokens-module.cfg      |   8 +-
- tests/XRootD/scitokens.sh              |  21 +
- tests/XrdOucTests/CMakeLists.txt       |   2 +-
- tests/XrdOucTests/XrdOucEnvTests.cc    |  28 ++
- tests/XrdOucTests/XrdOucUtilsTests.cc  |   3 +
- tests/scitokens/CMakeLists.txt         |   9 +
- tests/scitokens/XrdSciTokens.cc        |  73 +++
- 15 files changed, 783 insertions(+), 303 deletions(-)
+ src/XrdHttpTpc/XrdHttpTpcUtils.cc       |   5 +-
+ src/XrdMacaroons/XrdMacaroonsAuthz.cc   |   4 +
+ src/XrdOuc/XrdOucEnv.cc                 |  60 ++-
+ src/XrdOuc/XrdOucUtils.cc               |   2 +-
+ src/XrdSciTokens/CMakeLists.txt         |  18 +-
+ src/XrdSciTokens/README.md              |  11 +
+ src/XrdSciTokens/XrdSciTokensAccess.cc  | 628 +++++++++++++-----------
+ src/XrdSciTokens/XrdSciTokensAccess.hh  | 213 ++++++++
+ tests/unit/CMakeLists.txt               |   1 +
+ tests/unit/XrdOuc/CMakeLists.txt        |   1 +
+ tests/unit/XrdOuc/XrdOucEnvTests.cc     |  29 ++
+ tests/unit/XrdOuc/XrdOucUtils.cc        |   3 +
+ tests/unit/XrdSciTokens/CMakeLists.txt  |   8 +
+ tests/unit/XrdSciTokens/XrdSciTokens.cc |  71 +++
+ 14 files changed, 753 insertions(+), 301 deletions(-)
  create mode 100644 src/XrdSciTokens/XrdSciTokensAccess.hh
- create mode 100644 tests/XrdOucTests/XrdOucEnvTests.cc
- create mode 100644 tests/scitokens/XrdSciTokens.cc
+ create mode 100644 tests/unit/XrdOuc/XrdOucEnvTests.cc
+ create mode 100644 tests/unit/XrdSciTokens/CMakeLists.txt
+ create mode 100644 tests/unit/XrdSciTokens/XrdSciTokens.cc
 
 diff --git a/src/XrdHttpTpc/XrdHttpTpcUtils.cc b/src/XrdHttpTpc/XrdHttpTpcUtils.cc
 index 8cdb59a81..b746f9f0f 100644
@@ -148,10 +148,10 @@ index b3e3a628f..adc4d2c53 100644
  
  /******************************************************************************/
 diff --git a/src/XrdOuc/XrdOucUtils.cc b/src/XrdOuc/XrdOucUtils.cc
-index 02c3b005b..f106f7e2a 100644
+index d447eeeda..e737464b4 100644
 --- a/src/XrdOuc/XrdOucUtils.cc
 +++ b/src/XrdOuc/XrdOucUtils.cc
-@@ -1638,7 +1638,7 @@ std::string obfuscateAuth(const std::string& input)
+@@ -1703,7 +1703,7 @@ std::string obfuscateAuth(const std::string& input)
  {
    static const regex_t auth_regex = []() {
      constexpr char re[] =
@@ -1054,10 +1054,10 @@ index f48da866e..5ebfe1afc 100644
      XrdSysError m_log;
 diff --git a/src/XrdSciTokens/XrdSciTokensAccess.hh b/src/XrdSciTokens/XrdSciTokensAccess.hh
 new file mode 100644
-index 000000000..fa330a7d5
+index 000000000..17397d651
 --- /dev/null
 +++ b/src/XrdSciTokens/XrdSciTokensAccess.hh
-@@ -0,0 +1,214 @@
+@@ -0,0 +1,213 @@
 +
 +#include "XrdAcc/XrdAccAuthorize.hh"
 +#include "XrdOuc/XrdOucPrivateUtils.hh"
@@ -1190,7 +1190,7 @@ index 000000000..fa330a7d5
 +
 +/**
 + * A class that encapsulates the access rules generated from a token.
-+ * 
++ *
 + * The access rules are generated from the token's claims; the object
 + * is intended to be kept in a cache and periodically checked for expiration.
 + */
@@ -1271,87 +1271,41 @@ index 000000000..fa330a7d5
 +bool AuthorizesRequiredIssuers(Access_Operation client_oper, const std::string_view &path,
 +    const std::vector<std::pair<std::unique_ptr<SubpathMatch>, std::string>> &required_issuers,
 +    const std::vector<std::shared_ptr<XrdAccRules>> &access_rules_list);
-+
-diff --git a/tests/XRootD/scitokens-module.cfg b/tests/XRootD/scitokens-module.cfg
-index 795b97289..014e61f32 100644
---- a/tests/XRootD/scitokens-module.cfg
-+++ b/tests/XRootD/scitokens-module.cfg
-@@ -3,4 +3,10 @@ audience = https://localhost:7095
- 
- [Issuer test]
- issuer = https://localhost:7095/issuer/one
--base_path = /protected
-+base_path = /protected, /dual
-+
-+[Issuer test2]
-+issuer = https://localhost:7095/issuer/two
-+base_path = /dual
-+required_authorization = all
-+acceptable_authorization = none
-diff --git a/tests/XRootD/scitokens.sh b/tests/XRootD/scitokens.sh
-index eff4515f0..18d441ea4 100755
---- a/tests/XRootD/scitokens.sh
-+++ b/tests/XRootD/scitokens.sh
-@@ -9,6 +9,8 @@ function setup_scitokens() {
- 	echo 'Hello, World' > scitokens/xrootd/protected/hello_world.txt
- 	mkdir -p scitokens/xrootd/localhost
- 	echo 'Hello, World' > scitokens/xrootd/localhost/hello_world.txt
-+	mkdir -p "$PWD/scitokens/xrootd/dual"
-+	echo 'Hello, World' > "$PWD/scitokens/xrootd/dual/hello_world.txt"
- 
- 	# Override the scitoken cache location; otherwise, contents of prior test runs may be cached
- 	XDG_CACHE_HOME="${NAME}/cache"
-@@ -99,6 +101,13 @@ function test_scitokens() {
- 	fi
- 	chmod 0600 "$OUTPUTDIR/token_modify"
- 
-+	# Create an issuer-two read token
-+	if ! xrdscitokens-create-token issuer_pub_2.pem issuer_key_2.pem test_2 \
-+		"https://localhost:7095/issuer/two" storage.read:/ > "$OUTPUTDIR/token_two"; then
-+		echo "Failed to create second 'storage.read' token from issuer two"
-+		exit 1
-+	fi
-+
- 	popd || exit 1
- 
- 	# Perform tests over the root protocol using ZTN
-@@ -140,4 +149,16 @@ function test_scitokens() {
- 	# Re-uploading $HOST/protected/subdir_modify/hello_world.txt with modify token (expected 201)
- 	execute_curl "$HOST/protected/subdir_modify/hello_world.txt" 201 'hello, world' scitokens/token_modify PUT
- 	execute_curl "$HOST/protected/subdir_modify/hello_world.txt" 200 'hello, world' scitokens/token
-+
-+	###
-+	## Tests for requiring multiple tokens to authorize an operation
-+	###
-+	execute_curl "$HOST/dual/hello_world.txt" 403 "" scitokens/token
-+	execute_curl "$HOST/dual/hello_world.txt" 403 "" scitokens/token_two
-+	execute_curl "$HOST/dual/hello_world.txt?access_token=$(cat scitokens/token)" 200 "" scitokens/token_two
-+
-+	HOST="roots://localhost:${XRD_PORT}/"
-+	export BEARER_TOKEN_FILE=scitokens/token
-+	assert xrdcp -f "$HOST/dual/hello_world.txt?authz=$(cat scitokens/token_two)" .
-+	assert_eq "Hello, World" "$(cat hello_world.txt)"
- }
-diff --git a/tests/XrdOucTests/CMakeLists.txt b/tests/XrdOucTests/CMakeLists.txt
-index aa77cbd13..6ea3e843a 100644
---- a/tests/XrdOucTests/CMakeLists.txt
-+++ b/tests/XrdOucTests/CMakeLists.txt
-@@ -1,4 +1,4 @@
--add_executable(xrdoucutils-unit-tests XrdOucUtilsTests.cc)
-+add_executable(xrdoucutils-unit-tests XrdOucUtilsTests.cc XrdOucEnvTests.cc)
- 
- target_link_libraries(xrdoucutils-unit-tests XrdUtils GTest::gtest GTest::gtest_main)
- 
-diff --git a/tests/XrdOucTests/XrdOucEnvTests.cc b/tests/XrdOucTests/XrdOucEnvTests.cc
+diff --git a/tests/unit/CMakeLists.txt b/tests/unit/CMakeLists.txt
+index 288e8a4c9..5d106892b 100644
+--- a/tests/unit/CMakeLists.txt
++++ b/tests/unit/CMakeLists.txt
+@@ -85,6 +85,7 @@ add_subdirectory(XrdPfc)
+ add_subdirectory(XrdSec)
+ add_subdirectory(XrdSecgsi)
+ add_subdirectory(XrdSecunix)
++add_subdirectory(XrdSciTokens)
+ add_subdirectory(XrdSut)
+ add_subdirectory(XrdSys)
+ add_subdirectory(XrdThrottle)
+diff --git a/tests/unit/XrdOuc/CMakeLists.txt b/tests/unit/XrdOuc/CMakeLists.txt
+index c9ff50ef6..67ba50490 100644
+--- a/tests/unit/XrdOuc/CMakeLists.txt
++++ b/tests/unit/XrdOuc/CMakeLists.txt
+@@ -1,6 +1,7 @@
+ add_unit_tests(
+   SOURCES
+     XrdOucCRCCombine.cc
++    XrdOucEnvTests.cc
+     XrdOucHashVal.cc
+     XrdOucString.cc
+     XrdOucUtils.cc
+diff --git a/tests/unit/XrdOuc/XrdOucEnvTests.cc b/tests/unit/XrdOuc/XrdOucEnvTests.cc
 new file mode 100644
-index 000000000..ac8fe6da6
+index 000000000..4366e5022
 --- /dev/null
-+++ b/tests/XrdOucTests/XrdOucEnvTests.cc
-@@ -0,0 +1,28 @@
-+
++++ b/tests/unit/XrdOuc/XrdOucEnvTests.cc
+@@ -0,0 +1,29 @@
 +#include "XrdOuc/XrdOucEnv.hh"
 +
 +#include <gtest/gtest.h>
++#include <string>
++#include <utility>
 +
 +static const std::pair<std::string, std::string> env_tests[] = {
 +    {"foo=bar", "&foo=bar"},
@@ -1374,13 +1328,13 @@ index 000000000..ac8fe6da6
 +        int envlen;
 +        XrdOucEnv env(env_str.first.c_str(), env_str.first.size());
 +        ASSERT_STREQ(env_str.second.c_str(), env.EnvTidy(envlen)) << "Testing tidy of " << env_str.first;
-+    }	    
++    }
 +}
-diff --git a/tests/XrdOucTests/XrdOucUtilsTests.cc b/tests/XrdOucTests/XrdOucUtilsTests.cc
-index 2ddf447a5..fae9caa35 100644
---- a/tests/XrdOucTests/XrdOucUtilsTests.cc
-+++ b/tests/XrdOucTests/XrdOucUtilsTests.cc
-@@ -137,13 +137,16 @@ static const std::string plain_urls[] = {
+diff --git a/tests/unit/XrdOuc/XrdOucUtils.cc b/tests/unit/XrdOuc/XrdOucUtils.cc
+index 6a0c65eda..d00d5b792 100644
+--- a/tests/unit/XrdOuc/XrdOucUtils.cc
++++ b/tests/unit/XrdOuc/XrdOucUtils.cc
+@@ -136,13 +136,16 @@ static const std::string plain_urls[] = {
  
  static const std::string authz_strings[] = {
    "authz=REDACTED",
@@ -1397,33 +1351,26 @@ index 2ddf447a5..fae9caa35 100644
    "authz=REDACTED&test=test2&authz=REDACTED&authz=REDACTED&test=test2&authz=REDACTED",
    "/path/test.txt?scitag.flow=44&authz=REDACTED done close.",
    "/path/test.txt?authz=REDACTED&scitag.flow=44 done close.",
-diff --git a/tests/scitokens/CMakeLists.txt b/tests/scitokens/CMakeLists.txt
-index 9aea8906c..3dc29bb26 100644
---- a/tests/scitokens/CMakeLists.txt
-+++ b/tests/scitokens/CMakeLists.txt
-@@ -9,6 +9,15 @@ add_executable(xrdscitokens-create-token XrdScitokensCreateToken.cc)
- target_link_libraries(xrdscitokens-create-token PRIVATE ${SCITOKENS_CPP_LIBRARIES})
- target_include_directories(xrdscitokens-create-token PRIVATE ${SCITOKENS_CPP_INCLUDE_DIR})
- 
-+add_executable(xrdscitokens-unit-tests
-+  XrdSciTokens.cc
-+)
-+
-+target_link_libraries(xrdscitokens-unit-tests
-+  XrdSciTokensObj GTest::GTest GTest::Main)
-+
-+gtest_discover_tests(xrdscitokens-unit-tests)
-+
- add_test(NAME SciTokens::setup
-   COMMAND sh -c "${CMAKE_CURRENT_SOURCE_DIR}/setup.sh ${CMAKE_BINARY_DIR}/tests/issuer")
- 
-diff --git a/tests/scitokens/XrdSciTokens.cc b/tests/scitokens/XrdSciTokens.cc
+diff --git a/tests/unit/XrdSciTokens/CMakeLists.txt b/tests/unit/XrdSciTokens/CMakeLists.txt
 new file mode 100644
-index 000000000..9f85263c4
+index 000000000..d1bafac99
 --- /dev/null
-+++ b/tests/scitokens/XrdSciTokens.cc
-@@ -0,0 +1,73 @@
-+
++++ b/tests/unit/XrdSciTokens/CMakeLists.txt
+@@ -0,0 +1,8 @@
++if(BUILD_SCITOKENS)
++  add_unit_tests(
++    SOURCES
++      XrdSciTokens.cc
++    LIBRARIES
++      XrdSciTokensObj
++  )
++endif()
+diff --git a/tests/unit/XrdSciTokens/XrdSciTokens.cc b/tests/unit/XrdSciTokens/XrdSciTokens.cc
+new file mode 100644
+index 000000000..606cd8465
+--- /dev/null
++++ b/tests/unit/XrdSciTokens/XrdSciTokens.cc
+@@ -0,0 +1,71 @@
 +#include "XrdSciTokens/XrdSciTokensAccess.hh"
 +
 +#include <gtest/gtest.h>
@@ -1467,7 +1414,6 @@ index 000000000..9f85263c4
 +  ASSERT_TRUE(matcher.empty());
 +}
 +
-+
 +TEST(XrdSciTokens, AuthorizesRequiredIssuers) {
 +  AccessRulesRaw rules{{AOP_Read, "/prefix"}, {AOP_Mkdir, "/prefix2/nested"}};
 +  auto matcher = std::make_unique<SubpathMatch>(rules);
@@ -1496,7 +1442,6 @@ index 000000000..9f85263c4
 +  ASSERT_EQ(false, AuthorizesRequiredIssuers(AOP_Read, "/prefix/foo", required_issuers, {access_rule_entry}));
 +  ASSERT_EQ(true, AuthorizesRequiredIssuers(AOP_Read, "/prefix/foo", required_issuers, {access_rule_entry, access_rule_entry_other}));
 +}
-\ No newline at end of file
 -- 
 2.52.0
 

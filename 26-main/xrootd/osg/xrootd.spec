@@ -27,7 +27,7 @@ License:	LGPL-3.0-or-later AND BSD-2-Clause AND BSD-3-Clause AND curl AND MIT AN
 URL:		https://xrootd.org
 
 %if !%{with git}
-Version:	6.2.1
+Version:	6.2.2
 Source0:	https://xrootd.web.cern.ch/download/v%{version}/%{name}-%{version}.tar.gz
 %else
 %define git_version %(tar xzf %{_sourcedir}/%{name}.tar.gz -O xrootd/VERSION)
@@ -44,7 +44,7 @@ Patch1: 0001-1-Allow-hostname-used-by-XRootD-to-be-overridden-by~8d1252d.patch
 # PelicanPlatform/xrootd #44 (xrootd/xrootd #2576):
 Patch2: 0002-42-Full-pkcs11-integration~b693ea6.patch
 # PelicanPlatform/xrootd #6 (xrootd/xrootd #2397):
-Patch3: 0003-6-XrdSciTokens-Handle-multiple-authorization-token-s~75b7f13.patch
+Patch3: 0003-6-XrdSciTokens-Handle-multiple-authorization-token-s~52be8d9.patch
 # PelicanPlatform/xrootd #48 (no upstream):
 Patch4: 0004-48-Fix-XRootD-local-build-error-caused-by-libXrdAccS~e742ff8.patch
 # PelicanPlatform/xrootd #57 (no upstream)
@@ -719,6 +719,15 @@ fi
 %endif
 
 %changelog
+* Wed Dec 02 2026 Mátyás Selmeci <mselmeci@wisc.edu> - 1:6.2.2-1.1
+- Update to XRootD 6.2.2 and add OSG/Pelican patches (SOFTWARE-6462)
+    - Patches kept:
+        - 0001-1-Allow-hostname-used-by-XRootD-to-be-overridden-by~8d1252d.patch
+        - 0002-42-Full-pkcs11-integration~b693ea6.patch
+        - 0003-6-XrdSciTokens-Handle-multiple-authorization-token-s~75b7f13.patch -> 0003-6-XrdSciTokens-Handle-multiple-authorization-token-s~52be8d9.patch
+        - 0004-48-Fix-XRootD-local-build-error-caused-by-libXrdAccS~e742ff8.patch
+        - 0005-57-Initialize-XrdThrottleManager-counters-and-wake-o~7c7e770.patch
+
 * Thu Nov 05 2026 Mátyás Selmeci <mselmeci@wisc.edu> - 1:6.2.1-1.1
 - Update to XRootD 6.2.1 and add OSG/Pelican patches (SOFTWARE-6445)
     - Patches kept:
