@@ -1,0 +1,11 @@
+XRootD-Monitoring-Shoveler
+--------------------------
+Upstream: https://github.com/opensciencegrid/xrootd-monitoring-shoveler/tree/main
+
+This is a pre-compiled Go binary using GoReleaser, because it's really hard to build Go packages in Koji
+(they need internet access to fetch dependencies).  For the binaries, we use the upstream tarballs;
+for the config and systemd service files, we extract them from the source tarball;
+all of these can be obtained from the GitHub Release page.
+
+The SRPM needs to include the tarballs for both arches, since there is no such thing as an arch-specific
+SRPM.
