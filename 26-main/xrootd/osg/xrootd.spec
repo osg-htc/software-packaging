@@ -20,7 +20,7 @@
 
 Name:		xrootd
 Epoch:		1
-Release:	1.1%{?dist}%{?with_clang:.clang}
+Release:	1.2%{?dist}%{?with_clang:.clang}
 Summary:	Extended ROOT File Server
 Group:		System Environment/Daemons
 License:	LGPL-3.0-or-later AND BSD-2-Clause AND BSD-3-Clause AND curl AND MIT AND Zlib
@@ -49,6 +49,8 @@ Patch3: 0003-6-XrdSciTokens-Handle-multiple-authorization-token-s~52be8d9.patch
 Patch4: 0004-48-Fix-XRootD-local-build-error-caused-by-libXrdAccS~e742ff8.patch
 # PelicanPlatform/xrootd #57 (no upstream)
 Patch5: 0005-57-Initialize-XrdThrottleManager-counters-and-wake-o~7c7e770.patch
+# PelicanPlatform/xrootd #6 (no upstream)
+Patch6: 0006-70-XrdClHttp-treat-the-Compress-None-no-handler-Open~bb4e697.patch
 
 BuildRequires:	cmake
 BuildRequires:	gcc-c++
@@ -719,6 +721,9 @@ fi
 %endif
 
 %changelog
+* Mon Dec 07 2026 Mátyás Selmeci <mselmeci@wisc.edu> - 1:6.2.2-1.2
+- Add 0006-70-XrdClHttp-treat-the-Compress-None-no-handler-Open~bb4e697.patch
+
 * Wed Dec 02 2026 Mátyás Selmeci <mselmeci@wisc.edu> - 1:6.2.2-1.1
 - Update to XRootD 6.2.2 and add OSG/Pelican patches (SOFTWARE-6462)
     - Patches kept:
