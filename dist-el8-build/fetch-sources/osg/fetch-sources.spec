@@ -19,6 +19,7 @@ Source1:   %{name}
 BuildArch: noarch
 Requires: git-core
 Requires: subversion
+BuildRequires: %{python3}
 
 %description
 Fetches sources from upstream directory
