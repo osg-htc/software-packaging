@@ -1,0 +1,2 @@
+This directory is used to build to the dist-el10-build tag, which is inherited by all build tags.
+There is no --repo for it: explicitly specify --koji-tag dist-el10-build --koji-target dist-el10-build
