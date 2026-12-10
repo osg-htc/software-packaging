@@ -1,18 +1,18 @@
 # Instructions:
 #
-# After this is built and tested, tag it into dist-$el-build (where $el is el6
-# or el7 or whatever other el is in use).  Then _untag it_ from the development
+# After this is built and tested, tag it into dist-$el-build (where $el is el9
+# or el10 or whatever other el is in use).  Then _untag it_ from the development
 # repos you built it into and wait for kojira to regenerate all the build
 # repos.  The untag step is important to prevent a stale fetch-sources in a
 # development tag from overriding a newer fetch-sources in the dist-$el-build
 # tag.
 
-%define osg_build_version 1.99.5
+%define osg_build_version 2.4.1
 
 Summary:   Fetch sources from upstream (internal use)
 Name:      fetch-sources
 Version:   %{osg_build_version}
-Release:   2%{?dist}
+Release:   1%{?dist}
 License:   Apache License, 2.0
 Source0:   osg-build-%{osg_build_version}.tar.gz
 Source1:   %{name}
@@ -43,6 +43,11 @@ sed -i -e "s|@OSGBUILDVERSION@|${osgbuild_version}|" $RPM_BUILD_ROOT/%{_bindir}/
 /usr/share/fetch-sources
 
 %changelog
+* Wed Dec 09 2026 Mátyás Selmeci <mselmeci@wisc.edu> - 2.4.1-1
+- Build against osg-build 2.4.1 (SOFTWARE-6469)
+- Add support for downloading go modules (gomod=true)
+- Require Python 3
+
 * Fri Jun 13 2025 Mátyás Selmeci <mselmeci@wisc.edu> - 1.99.5-2
 - Build for el10
 
