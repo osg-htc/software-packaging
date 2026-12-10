@@ -7,7 +7,7 @@
 # development tag from overriding a newer fetch-sources in the dist-$el-build
 # tag.
 
-%define osg_build_version 2.4.1
+%define osg_build_version 2.5.0
 
 Summary:   Fetch sources from upstream (internal use)
 Name:      fetch-sources
@@ -44,9 +44,13 @@ sed -i -e "s|@OSGBUILDVERSION@|${osgbuild_version}|" $RPM_BUILD_ROOT/%{_bindir}/
 /usr/share/fetch-sources
 
 %changelog
+* Thu Dec 10 2026 Mátyás Selmeci <mselmeci@wisc.edu> - 2.5.0-1
+- Build against osg-build 2.5.0 (SOFTWARE-6469)
+- Change gomod to gomod_dirs to support downloading multiple sets of Go modules
+
 * Wed Dec 09 2026 Mátyás Selmeci <mselmeci@wisc.edu> - 2.4.1-1
 - Build against osg-build 2.4.1 (SOFTWARE-6469)
-- Add support for downloading go modules (gomod=true)
+- Add support for downloading Go modules (gomod=true)
 - Require Python 3
 
 * Tue May 06 2025 Mátyás Selmeci <mselmeci@wisc.edu> - 1.99.5-1
