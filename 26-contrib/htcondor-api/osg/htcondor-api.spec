@@ -1,8 +1,8 @@
 # Commit of the v%%{version} tag, reported by /api/v1/version
-%global commit b8f6719
+%global commit 66d331e
 
 Name:           htcondor-api
-Version:        0.32.0
+Version:        0.33.0
 Release:        1%{?dist}
 Summary:        REST and MCP API server for HTCondor
 
@@ -74,5 +74,5 @@ install -D -m 0644 packaging/htcondor-api.conf %{buildroot}%{_sysconfdir}/condor
 %config(noreplace) %{_sysconfdir}/condor/config.d/50-htcondor-api.conf
 
 %changelog
-* Wed Dec 09 2026 Brian Bockelman <bbockelman@morgridge.org> - 0.32.0-1
+* Thu Dec 10 2026 Brian Bockelman <bbockelman@morgridge.org> - 0.33.0-1
 - Initial package
