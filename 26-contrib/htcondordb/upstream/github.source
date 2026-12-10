@@ -1,1 +1,1 @@
-type=github repo=htcondor/htcondordb tag=v0.36.1 hash=b70771f4ec60c92dac1dde5f4fe07b1dd82c99cb gomod=.,kafkasync,opensearchsync,archivedropbox
+type=github repo=htcondor/htcondordb tag=v0.36.1 hash=b70771f4ec60c92dac1dde5f4fe07b1dd82c99cb gomod_dirs=.,kafkasync,opensearchsync,archivedropbox
