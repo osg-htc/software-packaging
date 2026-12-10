@@ -1,0 +1,1 @@
+type=github repo=htcondor/golang-htcondor tag=v0.32.0 hash=b8f671963bfeb01f84b770df1f663dc68695fc2f tarball=htcondor-api-0.32.0.tar.gz gomod=webapi,siteagent
