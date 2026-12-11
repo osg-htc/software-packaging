@@ -25,17 +25,13 @@ daemon under condor_master. Installing the package does not enable it.
 %build
 export CGO_ENABLED=0 GOPROXY=file://$PWD/goproxy GOSUMDB=off GOTOOLCHAIN=local
 export GOMODCACHE=$PWD/.gomodcache GOCACHE=$PWD/.gocache GOFLAGS="-mod=readonly -modcacherw"
-# The columnar engine's SIMD path; on arm64 it needs Go 1.27, which EL8
-# does not have, and the scalar path is used there.
-%if 0%{?rhel} == 8
-%ifarch aarch64
-export GOEXPERIMENT=
-%else
-export GOEXPERIMENT=simd
-%endif
-%else
-export GOEXPERIMENT=simd
-%endif
+# The columnar engine's SIMD path is written for Go 1.27's archsimd API.
+# With an older Go (EL8 has 1.26) it does not compile, and the scalar path
+# is used.
+case "$(go env GOVERSION)" in
+go1.1[0-9]*|go1.2[0-6]|go1.2[0-6][!0-9]*) export GOEXPERIMENT= ;;
+*) export GOEXPERIMENT=simd ;;
+esac
 # EL8's debugedit cannot read compressed DWARF.
 ldflags="-compressdwarf=false -X main.version=v%{version}"
 mkdir -p _bin
