@@ -1,5 +1,5 @@
 Name:           htc-ccb
-Version:        0.8.0
+Version:        0.8.1
 Release:        1%{?dist}
 Summary:        Connection broker (CCB) for HTCondor
 
@@ -44,5 +44,8 @@ go test -count=1 -short ./cmd/...
 %config(noreplace) %{_sysconfdir}/condor/config.d/50-htc-ccb.conf
 
 %changelog
+* Thu Dec 10 2026 Brian Bockelman <bbockelman@morgridge.org> - 0.8.1-1
+- Update to 0.8.1: CCB_PROXY_CONNECT is authorized at the ADVERTISE_* levels too
+
 * Thu Dec 10 2026 Brian Bockelman <bbockelman@morgridge.org> - 0.8.0-1
 - Initial package
