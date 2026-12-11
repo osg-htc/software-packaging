@@ -6,7 +6,7 @@ Summary:        HTCondor GAHP that runs grid-universe jobs as Kubernetes pods
 License:        Apache-2.0
 URL:            https://github.com/bbockelm/k8s-gahp
 Source0:        %{name}-%{version}.tar.gz
-# Go modules listed in go.sum, fetched by osg-build (gomod=true)
+# Go modules listed in go.sum, fetched by osg-build (gomod_dirs=.)
 Source1:        %{name}-%{version}-goproxy.tar.gz
 
 BuildRequires:  golang >= 1.26

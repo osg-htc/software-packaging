@@ -1,1 +1,1 @@
-type=github repo=bbockelm/k8s-gahp tag=v0.3.1 hash=4bb8ddbe344a79cf25cbba068d1b81e449626d8f gomod=true
+type=github repo=bbockelm/k8s-gahp tag=v0.3.1 hash=4bb8ddbe344a79cf25cbba068d1b81e449626d8f gomod_dirs=.
