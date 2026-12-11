@@ -1,6 +1,8 @@
+%global commit b70771f
+
 Name:           htcondordb
 Version:        0.36.1
-Release:        1%{?dist}
+Release:        2%{?dist}
 Summary:        Job and history database for HTCondor
 
 License:        Apache-2.0
@@ -34,6 +36,10 @@ go1.1[0-9]*|go1.2[0-6]|go1.2[0-6][!0-9]*) export GOEXPERIMENT= ;;
 esac
 # EL8's debugedit cannot read compressed DWARF.
 ldflags="-compressdwarf=false -X main.version=v%{version}"
+# The daemon ad's CondorVersion comes from golang-htcondor's version package,
+# which otherwise reads it from VCS stamps that a tarball build lacks.
+ldflags="$ldflags -X github.com/htcondor/golang-htcondor/version.Version=v%{version}"
+ldflags="$ldflags -X github.com/htcondor/golang-htcondor/version.Commit=%{commit}"
 mkdir -p _bin
 for cmd in htcondordb htcondordb-cli htcondordb-history-import htcondordb-restore-dropbox; do
     go build -ldflags "$ldflags" -o _bin/$cmd ./cmd/$cmd
@@ -63,5 +69,9 @@ install -D -m 0644 packaging/htcondordb.conf %{buildroot}%{_sysconfdir}/condor/c
 %config(noreplace) %{_sysconfdir}/condor/config.d/50-htcondordb.conf
 
 %changelog
+* Fri Dec 11 2026 Brian Bockelman <bbockelman@morgridge.org> - 0.36.1-2
+- Stamp the version into the daemon ad's CondorVersion, which read
+  "golang-htcondor-unknown"
+
 * Wed Dec 09 2026 Brian Bockelman <bbockelman@morgridge.org> - 0.36.1-1
 - Initial package
