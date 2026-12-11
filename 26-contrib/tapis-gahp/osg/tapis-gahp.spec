@@ -1,5 +1,5 @@
 Name:           tapis-gahp
-Version:        0.4.2
+Version:        0.4.3
 Release:        1%{?dist}
 Summary:        HTCondor GAHP that runs grid-universe jobs through a Tapis v3 tenant
 
@@ -47,5 +47,8 @@ go test -count=1 ./backend/... ./internal/... ./cmd/... ./tapis/... ./tapiscred/
 %config(noreplace) %{_sysconfdir}/condor/config.d/50-tapis-gahp.conf
 
 %changelog
+* Thu Dec 10 2026 Brian Bockelman <bbockelman@morgridge.org> - 0.4.3-1
+- Update to 0.4.3: fixes a test race that failed %check (Text file busy)
+
 * Wed Dec 09 2026 Brian Bockelman <bbockelman@morgridge.org> - 0.4.2-1
 - Initial package
