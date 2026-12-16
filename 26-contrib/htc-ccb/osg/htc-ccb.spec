@@ -1,12 +1,12 @@
 Name:           htc-ccb
-Version:        0.8.1
+Version:        0.8.5
 Release:        1%{?dist}
 Summary:        Connection broker (CCB) for HTCondor
 
 License:        Apache-2.0
 URL:            https://github.com/bbockelm/golang-ccb
 Source0:        %{name}-%{version}.tar.gz
-# Go modules listed in go.sum, fetched by osg-build (gomod=true)
+# Go modules listed in go.sum, fetched by osg-build (gomod_dirs=.)
 Source1:        %{name}-%{version}-goproxy.tar.gz
 
 BuildRequires:  golang >= 1.26
@@ -39,11 +39,15 @@ go test -count=1 -short ./cmd/...
 
 %files
 %license LICENSE
-%doc README.md docs/ADMIN_TUNNELING.md
+%doc README.md docs/ADMIN_TUNNELING.md docs/MONITORING.md docs/RATE_LIMITS.md
 %{_sbindir}/htc-ccb
 %config(noreplace) %{_sysconfdir}/condor/config.d/50-htc-ccb.conf
 
 %changelog
+* Wed Dec 16 2026 Brian Bockelman <bbockelman@morgridge.org> - 0.8.5-1
+- Update to 0.8.5: C++ startds accept its token authentication, and it takes
+  ?sock= addresses on its own port
+
 * Thu Dec 10 2026 Brian Bockelman <bbockelman@morgridge.org> - 0.8.1-1
 - Update to 0.8.1: CCB_PROXY_CONNECT is authorized at the ADVERTISE_* levels too
 
