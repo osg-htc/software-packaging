@@ -1,1 +1,1 @@
-type=github repo=bbockelm/golang-ccb tag=v0.8.1 hash=e0a844f23883324487c49aad10c4e4d9b10d3071 tarball=htc-ccb-0.8.1.tar.gz gomod_dirs=.
+type=github repo=bbockelm/golang-ccb tag=v0.8.6 hash=7cea58b6dc7fcdea46b15c2fcf71f6ff93fe0844 tarball=htc-ccb-0.8.6.tar.gz gomod_dirs=.
