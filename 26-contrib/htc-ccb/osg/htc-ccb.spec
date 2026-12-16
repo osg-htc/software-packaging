@@ -1,5 +1,5 @@
 Name:           htc-ccb
-Version:        0.8.5
+Version:        0.8.6
 Release:        1%{?dist}
 Summary:        Connection broker (CCB) for HTCondor
 
@@ -44,8 +44,9 @@ go test -count=1 -short ./cmd/...
 %config(noreplace) %{_sysconfdir}/condor/config.d/50-htc-ccb.conf
 
 %changelog
-* Wed Dec 16 2026 Brian Bockelman <bbockelman@morgridge.org> - 0.8.5-1
-- Update to 0.8.5: C++ startds accept its token authentication, and it takes
+* Wed Dec 16 2026 Brian Bockelman <bbockelman@morgridge.org> - 0.8.6-1
+- Update to 0.8.6: adds "htc-ccb top", daemons keep their ccbid when a large
+  broker restarts, C++ startds accept its token authentication, and it takes
   ?sock= addresses on its own port
 
 * Thu Dec 10 2026 Brian Bockelman <bbockelman@morgridge.org> - 0.8.1-1
