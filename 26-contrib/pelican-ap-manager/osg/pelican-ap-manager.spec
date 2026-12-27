@@ -1,12 +1,12 @@
-%global commit 362413c
+%global commit 564919a
 # golang-htcondor's module path in this release's go.mod.
-%global htcondor_mod github.com/bbockelm/golang-htcondor
-# Daemons go in %{_sbindir}; helpers in %{_libexecdir}/%{name}.
+%global htcondor_mod github.com/htcondor/golang-htcondor
+# Daemons go in %%{_sbindir}; helpers in %%{_libexecdir}/%%{name}.
 %global sbin_cmds pelican-man pelican-web
-%global libexec_cmds %{nil}
+%global libexec_cmds pelican-shadow-hook
 
 Name:           pelican-ap-manager
-Version:        0.2.1
+Version:        0.3.0
 Release:        1%{?dist}
 Summary:        Pelican transfer management for an HTCondor access point
 
@@ -68,5 +68,9 @@ go test -count=1 -short ./cmd/... ./internal/...
 %config(noreplace) %{_sysconfdir}/condor/config.d/99-pelican-manager.conf
 
 %changelog
+* Sat Dec 26 2026 Brian Bockelman <bbockelman@morgridge.org> - 0.3.0-1
+- Update to 0.3.0: sandbox validation, the shadow prepare-job hook, the
+  pelican-web status page, and registration only by the job's account
+
 * Wed Dec 23 2026 Brian Bockelman <bbockelman@morgridge.org> - 0.2.1-1
 - Initial package
