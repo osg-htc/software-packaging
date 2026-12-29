@@ -1,8 +1,8 @@
-%global commit b70771f
+%global commit 0eb00bb
 
 Name:           htcondordb
-Version:        0.36.1
-Release:        2%{?dist}
+Version:        0.39.0
+Release:        1%{?dist}
 Summary:        Job and history database for HTCondor
 
 License:        Apache-2.0
@@ -58,6 +58,7 @@ install -D -m 0755 _bin/htcondordb-cli %{buildroot}%{_bindir}/htcondordb-cli
 install -D -m 0644 packaging/htcondordb.conf %{buildroot}%{_sysconfdir}/condor/config.d/50-htcondordb.conf
 
 %files
+%license LICENSE
 %doc README.md
 %{_sbindir}/htcondordb
 %{_sbindir}/htcondordb-history-import
@@ -69,6 +70,10 @@ install -D -m 0644 packaging/htcondordb.conf %{buildroot}%{_sysconfdir}/condor/c
 %config(noreplace) %{_sysconfdir}/condor/config.d/50-htcondordb.conf
 
 %changelog
+* Mon Dec 28 2026 Brian Bockelman <bbockelman@morgridge.org> - 0.39.0-1
+- Update to 0.39.0
+- Ship the LICENSE file
+
 * Fri Dec 11 2026 Brian Bockelman <bbockelman@morgridge.org> - 0.36.1-2
 - Stamp the version into the daemon ad's CondorVersion, which read
   "golang-htcondor-unknown"
