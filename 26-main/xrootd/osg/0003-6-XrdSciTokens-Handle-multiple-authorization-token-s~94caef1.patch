@@ -1,7 +1,7 @@
-From d029dde1b2b9f5199d83f902489e3470ee3ea7e9 Mon Sep 17 00:00:00 2001
+From 082b9c39a4a23ce85d6e6d6f5966ad1f306affa0 Mon Sep 17 00:00:00 2001
 From: Brian Bockelman <bbockelman@morgridge.org>
 Date: Tue, 28 Jan 2025 09:57:02 -0600
-Subject: [PATCH 3/5] [#6] [XrdSciTokens] Handle multiple authorization token
+Subject: [PATCH 3/7] [#6] [XrdSciTokens] Handle multiple authorization token
  setups
 
 Cherry-picked from a4e6ec62754afb623b9e84465b32e38e64d08ee7
@@ -148,10 +148,10 @@ index b3e3a628f..adc4d2c53 100644
  
  /******************************************************************************/
 diff --git a/src/XrdOuc/XrdOucUtils.cc b/src/XrdOuc/XrdOucUtils.cc
-index d447eeeda..e737464b4 100644
+index 9bf2ad691..a0cf42c47 100644
 --- a/src/XrdOuc/XrdOucUtils.cc
 +++ b/src/XrdOuc/XrdOucUtils.cc
-@@ -1703,7 +1703,7 @@ std::string obfuscateAuth(const std::string& input)
+@@ -1704,7 +1704,7 @@ std::string obfuscateAuth(const std::string& input)
  {
    static const regex_t auth_regex = []() {
      constexpr char re[] =
@@ -1284,7 +1284,7 @@ index 288e8a4c9..5d106892b 100644
  add_subdirectory(XrdSys)
  add_subdirectory(XrdThrottle)
 diff --git a/tests/unit/XrdOuc/CMakeLists.txt b/tests/unit/XrdOuc/CMakeLists.txt
-index c9ff50ef6..67ba50490 100644
+index 2bae47300..a00a91d5b 100644
 --- a/tests/unit/XrdOuc/CMakeLists.txt
 +++ b/tests/unit/XrdOuc/CMakeLists.txt
 @@ -1,6 +1,7 @@
@@ -1293,8 +1293,8 @@ index c9ff50ef6..67ba50490 100644
      XrdOucCRCCombine.cc
 +    XrdOucEnvTests.cc
      XrdOucHashVal.cc
+     XrdOucStream.cc
      XrdOucString.cc
-     XrdOucUtils.cc
 diff --git a/tests/unit/XrdOuc/XrdOucEnvTests.cc b/tests/unit/XrdOuc/XrdOucEnvTests.cc
 new file mode 100644
 index 000000000..4366e5022
@@ -1443,5 +1443,5 @@ index 000000000..606cd8465
 +  ASSERT_EQ(true, AuthorizesRequiredIssuers(AOP_Read, "/prefix/foo", required_issuers, {access_rule_entry, access_rule_entry_other}));
 +}
 -- 
-2.52.0
+2.52.1
 

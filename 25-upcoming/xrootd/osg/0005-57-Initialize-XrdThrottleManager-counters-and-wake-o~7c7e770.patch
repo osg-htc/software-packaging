@@ -1,7 +1,7 @@
-From c5e1f3317b1c62a69da6345ce2c80406fe5690c1 Mon Sep 17 00:00:00 2001
+From de6bed59faae1a3fffebd2e6d1f4a9b2144a13fa Mon Sep 17 00:00:00 2001
 From: Brian Aydemir <baydemir@morgridge.org>
 Date: Fri, 16 Oct 2026 11:49:47 -0500
-Subject: [PATCH 5/5] [#57] Initialize XrdThrottleManager counters and
+Subject: [PATCH 5/7] [#57] Initialize XrdThrottleManager counters and
  wake-order state (#63)
 
 Under C++17, several members started out as heap garbage, which
@@ -66,5 +66,5 @@ index a7c7b9288..9082abf93 100644
  // Maximum number of open files
  unsigned long m_max_open{0};
 -- 
-2.52.0
+2.52.1
 

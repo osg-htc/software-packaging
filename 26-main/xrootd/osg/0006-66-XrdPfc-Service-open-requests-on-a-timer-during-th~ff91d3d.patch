@@ -1,0 +1,203 @@
+From ac6686680ed39a4cfac2cda695d37477faeb0f53 Mon Sep 17 00:00:00 2001
+From: Brian Bockelman <bbockelman@morgridge.org>
+Date: Sat, 17 Oct 2026 19:36:53 -0500
+Subject: [PATCH 6/7] [#66] [XrdPfc] Service open requests on a timer during
+ the initial scan
+
+While the ResourceMonitor's initial namespace scan runs, every File::Open
+queues itself and blocks until the scan thread has cross-checked the
+file's directory. The scan thread only drained that queue once every 100
+directories traversed. On a large cache under heavy load, 100 directories
+(or a single huge one) can take minutes to stat, so every new open waits
+for minutes and the cache stops serving. A production cache was observed
+with ~2850 threads parked in CrossCheckIfScanIsInProgress across three
+stack captures while the scanner sat in one directory read.
+
+Service the queue on a time basis (at most every 100ms) instead, from
+two places on the scan thread: between directories, and every 1024
+entries while reading a single directory. To make the mid-directory
+checkpoint safe, the out-of-band directory scan now uses a private
+FsTraversal rather than the main traversal's buffers. Each checkpoint
+services only the requests present when it starts, so a steady stream
+of opens can no longer starve the scan (and keep the gate closed).
+
+The accounting guarantee is unchanged: a waiter is released only after
+its directory's baseline usage has been recorded, and all DirState tree
+access stays on the scan thread.
+
+(cherry picked from commit bef7327677f350e1f33ca76430a0cfdb538da586
+on the v5.9.9-pelican branch)
+
+Conflict resolution (XrdPfcResourceMonitor.{cc,hh}), keeping both sides:
+
+- process_inter_dir_scan_open_requests(): took the new version (no
+  argument, private FsTraversal, services only the requests present on
+  entry), reached through the new rate-limited
+  check_inter_dir_scan_open_requests(). Kept this branch's
+  report_dir_scan_wait(), count_released_open() and the f_queued
+  timestamp, still called inside the servicing loop.
+- scan_dir_and_recurse(): this branch serviced the queue after every
+  directory, with no counter; that call is replaced by the timed check.
+- perform_initial_scan(): kept this branch's
+  fst.m_protected_top_dirs = m_protected_top_dirs instead of the
+  hardcoded "pfc-stats", added the m_readdir_hook, and took the new
+  one-line comment about m_dir_scan_in_progress.
+- Header: kept this branch's includes (<atomic>, <ctime>, <set>) and
+  members (atomic m_dir_scan_in_progress, wait-report fields,
+  seed_last_times_from_cinfo); added <chrono>, s_dir_scan_check_interval,
+  m_dir_scan_last_check and the new declarations.
+- The private FsTraversal does not get the protected top-dir list; this
+  is harmless, since that list only filters subdirectories and the
+  out-of-band scan reads only files.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ src/XrdPfc/XrdPfcFsTraversal.cc     |  4 ++++
+ src/XrdPfc/XrdPfcFsTraversal.hh     |  7 ++++++
+ src/XrdPfc/XrdPfcResourceMonitor.cc | 37 ++++++++++++++++++++++++-----
+ src/XrdPfc/XrdPfcResourceMonitor.hh |  9 ++++++-
+ 4 files changed, 50 insertions(+), 7 deletions(-)
+
+diff --git a/src/XrdPfc/XrdPfcFsTraversal.cc b/src/XrdPfc/XrdPfcFsTraversal.cc
+index 3f6decefa..01bcd7580 100644
+--- a/src/XrdPfc/XrdPfcFsTraversal.cc
++++ b/src/XrdPfc/XrdPfcFsTraversal.cc
+@@ -168,8 +168,12 @@ void FsTraversal::slurp_dir_ll(XrdOssDF &dh, int dir_level, const char *path, co
+    m_current_dirs.clear();
+    m_current_files.clear();
+ 
++   int n_entries = 0;
+    while (true)
+    {
++      if (m_readdir_hook && ++n_entries % s_readdir_hook_period == 0)
++         m_readdir_hook();
++
+       int rc = dh.Readdir(fname, 256);
+ 
+       if (rc == -ENOENT)
+diff --git a/src/XrdPfc/XrdPfcFsTraversal.hh b/src/XrdPfc/XrdPfcFsTraversal.hh
+index 91ceac3de..376f806cc 100644
+--- a/src/XrdPfc/XrdPfcFsTraversal.hh
++++ b/src/XrdPfc/XrdPfcFsTraversal.hh
+@@ -4,6 +4,7 @@
+ #include "XrdOss/XrdOssAt.hh"
+ #include "XrdOuc/XrdOucEnv.hh"
+ 
++#include <functional>
+ #include <string>
+ #include <vector>
+ #include <map>
+@@ -54,6 +55,12 @@ class FsTraversal
+ 
+    std::set<std::string> m_protected_top_dirs;          // directories that will NOT be traversed at relative level 0.
+ 
++   // Optional callback invoked every s_readdir_hook_period entries while a directory
++   // is being read, so long reads of a single huge directory can yield to other work.
++   // The callback must not use this FsTraversal object.
++   std::function<void()> m_readdir_hook;
++   static const int      s_readdir_hook_period = 1024;
++
+    static const char *m_traceID;
+ 
+    void slurp_current_dir();
+diff --git a/src/XrdPfc/XrdPfcResourceMonitor.cc b/src/XrdPfc/XrdPfcResourceMonitor.cc
+index 64c26d03b..1a76ac52a 100644
+--- a/src/XrdPfc/XrdPfcResourceMonitor.cc
++++ b/src/XrdPfc/XrdPfcResourceMonitor.cc
+@@ -93,10 +93,34 @@ void ResourceMonitor::count_released_open(const LfnCondRecord &lcr)
+    m_dir_scan_max_wait = std::max(m_dir_scan_max_wait, time(0) - lcr.f_queued);
+ }
+ 
+-void ResourceMonitor::process_inter_dir_scan_open_requests(FsTraversal &fst)
++void ResourceMonitor::check_inter_dir_scan_open_requests()
++{
++   // Called from the scan thread between directories and periodically while reading
++   // a large directory. Rate-limit on time rather than on number of directories
++   // visited: a single directory can take minutes to stat on a large cache.
++   auto now = std::chrono::steady_clock::now();
++   if (now - m_dir_scan_last_check < s_dir_scan_check_interval)
++      return;
++   m_dir_scan_last_check = now;
++
++   process_inter_dir_scan_open_requests();
++}
++
++void ResourceMonitor::process_inter_dir_scan_open_requests()
+ {
+    m_dir_scan_mutex.Lock();
+-   while ( ! m_dir_scan_open_requests.empty())
++   // Only service the requests present on entry. Under a steady stream of opens the
++   // queue may never become empty and the initial scan would be starved.
++   size_t n_to_process = m_dir_scan_open_requests.size();
++   if (n_to_process == 0)
++   {
++      m_dir_scan_mutex.UnLock();
++      return;
++   }
++   // Use a private traversal object: this may be called while the scan's traversal
++   // is in the middle of reading a directory.
++   FsTraversal fst(m_oss);
++   while (n_to_process-- > 0)
+    {
+       LfnCondRecord &lcr = m_dir_scan_open_requests.front();
+       m_dir_scan_mutex.UnLock();
+@@ -185,11 +209,11 @@ void ResourceMonitor::scan_dir_and_recurse(FsTraversal &fst)
+       fst.m_dir_state->m_scanned = true;
+    }
+ 
+-   // Swap-out directories as inter_dir_scan can use the FsTraversal.
++   // Swap-out directories as recursion reuses the FsTraversal.
+    std::vector<std::string> dirs;
+    dirs.swap(fst.m_current_dirs);
+ 
+-   process_inter_dir_scan_open_requests(fst);
++   check_inter_dir_scan_open_requests();
+ 
+    // Descend into sub-dirs, do not accumulate into recursive_subdir_usage yet. This is done
+    // in a separate pass to allow for proper accounting of files being opened during the initial scan.
+@@ -214,12 +238,13 @@ bool ResourceMonitor::perform_initial_scan()
+    DirState   *root_ds = m_fs_state.get_root();
+    FsTraversal fst(m_oss);
+    fst.m_protected_top_dirs = m_protected_top_dirs;
++   // Keep servicing file-open requests while reading huge directories.
++   fst.m_readdir_hook = [this]() { check_inter_dir_scan_open_requests(); };
+ 
+    if ( ! fst.begin_traversal(root_ds, "/"))
+       return false;
+ 
+-   // The following is initialized in ResourceMonitor.hh to avoid a race at startup:
+-   //   m_dir_scan_in_progress = true;
++   // m_dir_scan_in_progress is initialized to true in ResourceMonitor.hh to avoid a race at startup.
+ 
+    scan_dir_and_recurse(fst);
+ 
+diff --git a/src/XrdPfc/XrdPfcResourceMonitor.hh b/src/XrdPfc/XrdPfcResourceMonitor.hh
+index 01fcdb75a..fb8c550c7 100644
+--- a/src/XrdPfc/XrdPfcResourceMonitor.hh
++++ b/src/XrdPfc/XrdPfcResourceMonitor.hh
+@@ -10,6 +10,7 @@
+ #include "XrdSys/XrdSysPthread.hh"
+ 
+ #include <atomic>
++#include <chrono>
+ #include <ctime>
+ #include <list>
+ #include <set>
+@@ -166,7 +167,13 @@ class ResourceMonitor
+       if (cinfo_stat.st_mtime > u.m_LastCloseTime) u.m_LastCloseTime = cinfo_stat.st_mtime;
+    }
+ 
+-   void process_inter_dir_scan_open_requests(FsTraversal &fst);
++   // Open requests are serviced from the scan thread at most this often; an open
++   // waits for roughly this long (plus the time to scan its own directory).
++   static constexpr std::chrono::milliseconds s_dir_scan_check_interval{100};
++   std::chrono::steady_clock::time_point      m_dir_scan_last_check;
++
++   void check_inter_dir_scan_open_requests();
++   void process_inter_dir_scan_open_requests();
+    void count_released_open(const LfnCondRecord &lcr);
+    void report_dir_scan_wait();
+    void cross_check_or_process_oob_lfn(const std::string &lfn, FsTraversal &fst);
+-- 
+2.52.1
+
